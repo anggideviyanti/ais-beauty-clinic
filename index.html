@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIS Beauty Clinic - Management & Reservation System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts & Font Awesome -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js untuk Grafik Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+          },
+          colors: {
+            rosegold: {
+              50: '#FAF4F2',
+              100: '#F5E8E5',
+              200: '#E8CECA',
+              300: '#DBB0AB',
+              400: '#C78C85',
+              500: '#B76E79',
+              600: '#A15762',
+              700: '#83404A',
+              800: '#642E36',
+            },
+            tealaccent: '#3E7B82',
+            cream: '#FAF7F2',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF7F2;
+      color: #332A2B;
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(232, 206, 202, 0.6);
+    }
+    .gradient-rosegold {
+      background: linear-gradient(135deg, #B76E79 0%, #C78C85 50%, #A15762 100%);
+    }
+    .gradient-vip-gold {
+      background: linear-gradient(135deg, #2D2627 0%, #4A3B3D 50%, #1A1415 100%);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #FAF4F2;
+      border-radius: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #DBB0AB;
+      border-radius: 8px;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area-target, #print-area-target * {
+        visibility: visible;
+      }
+      #print-area-target {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased pb-12">
+
+  <!-- HEADER NAVIGATION -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-rosegold-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between py-3 gap-3">
+        
+        <!-- Logo Klinik -->
+        <div class="flex items-center space-x-3 cursor-pointer group" onclick="triggerStaffLogin()" title="Klik untuk Login Staff/Admin">
+          <img id="main-clinic-logo" src="logo.png" onerror="this.src='https://via.placeholder.com/100?text=AIS'" alt="AIS Beauty Clinic" class="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow-sm group-hover:scale-105 transition rounded-full border border-rosegold-200">
+          <div>
+            <h1 class="font-serif text-lg sm:text-xl font-bold tracking-wider text-rosegold-700 leading-tight">
+              AIS BEAUTY CLINIC
+            </h1>
+            <p class="text-[10px] sm:text-xs text-rosegold-500 font-medium tracking-widest uppercase">Aesthetic & Skin Care System</p>
+          </div>
+        </div>
+
+        <!-- Navigation Role Buttons -->
+        <div class="flex items-center space-x-1 sm:space-x-1.5 bg-rosegold-50 p-1.5 rounded-full border border-rosegold-200 flex-wrap">
+          <button id="nav-client" onclick="navigateToRole('client')" 
+            class="px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 bg-rosegold-500 text-white shadow-sm flex items-center space-x-1">
+            <i class="fa-solid fa-calendar-heart"></i>
+            <span class="hidden sm:inline">Booking Pasien</span>
+          </button>
+
+          <button id="nav-admin" onclick="navigateToRole('admin')" 
+            class="hidden px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-gray-700 hover:text-rosegold-600 flex items-center space-x-1">
+            <i class="fa-solid fa-clipboard-user"></i>
+            <span>Admin</span>
+            <span id="badge-admin" class="px-1.5 py-0.2 text-[10px] bg-rosegold-200 text-rosegold-800 rounded-full font-bold">0</span>
+          </button>
+
+          <button id="nav-doctor" onclick="navigateToRole('doctor')" 
+            class="hidden px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-gray-700 hover:text-rosegold-600 flex items-center space-x-1">
+            <i class="fa-solid fa-user-doctor"></i>
+            <span>Dokter</span>
+            <span id="badge-doctor" class="px-1.5 py-0.2 text-[10px] bg-amber-200 text-amber-900 rounded-full font-bold">0</span>
+          </button>
+
+          <button id="nav-cashier" onclick="navigateToRole('cashier')" 
+            class="hidden px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-gray-700 hover:text-rosegold-600 flex items-center space-x-1">
+            <i class="fa-solid fa-cash-register"></i>
+            <span>Kasir</span>
+            <span id="badge-cashier" class="px-1.5 py-0.2 text-[10px] bg-emerald-200 text-emerald-900 rounded-full font-bold">0</span>
+          </button>
+
+          <button id="nav-inventory" onclick="navigateToRole('inventory')" 
+            class="hidden px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-gray-700 hover:text-rosegold-600 flex items-center space-x-1">
+            <i class="fa-solid fa-boxes-stacked"></i>
+            <span>Stok</span>
+          </button>
+
+          <button id="nav-analytics" onclick="navigateToRole('analytics')" 
+            class="hidden px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 text-gray-700 hover:text-rosegold-600 flex items-center space-x-1">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>Grafik & Laporan</span>
+          </button>
+
+          <button id="btn-logout" onclick="logoutStaff()" class="hidden px-2 py-1.5 text-xs text-red-500 hover:text-red-700 font-bold ml-1" title="Keluar">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- NOTIFICATION TOAST -->
+  <div class="max-w-7xl mx-auto px-4 mt-3">
+    <div id="toast" class="hidden transition-all duration-300 p-4 rounded-2xl shadow-md border flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <i id="toast-icon" class="text-xl"></i>
+        <span id="toast-msg" class="text-xs sm:text-sm font-semibold"></span>
+      </div>
+      <button onclick="hideToast()" class="text-gray-400 hover:text-gray-600">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+
+    <!-- =================================================== -->
+    <!-- 1. PASIEN BOOKING VIEW                              -->
+    <!-- =================================================== -->
+    <section id="view-client" class="role-view space-y-6">
+      <div class="relative rounded-3xl overflow-hidden glass-panel shadow-sm border border-rosegold-200 p-6 sm:p-8 bg-gradient-to-r from-white via-rosegold-50 to-white flex flex-col md:flex-row justify-between items-center gap-6">
+        <div class="max-w-xl">
+          <span class="inline-block px-3 py-1 bg-rosegold-100 text-rosegold-700 rounded-full text-xs font-bold tracking-widest uppercase mb-2">
+            ✨ Premium Skin Care & Rejuvenation
+          </span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900 leading-tight">
+            Pancarkan Pesona Kulit Sehat & Glowing Impian Anda
+          </h2>
+          <p class="mt-2 text-gray-600 text-xs sm:text-sm leading-relaxed">
+            Pilih kategori bulatan di bawah untuk menyaring treatment, atau jadwalkan reservasi Anda secara instant.
+          </p>
+        </div>
+
+        <div class="bg-white/90 p-4 rounded-2xl border border-rosegold-200 shadow-sm w-full md:w-72 space-y-2 text-xs">
+          <div class="flex items-start space-x-2.5">
+            <i class="fa-solid fa-location-dot text-rosegold-500 mt-0.5"></i>
+            <div>
+              <p class="font-bold text-gray-800">Alamat Klinik AIS:</p>
+              <p class="text-gray-500 leading-tight">Jl. Aesthetic Radiant No. 88, Jakarta / Serang</p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2.5 pt-1 border-t border-rosegold-100">
+            <i class="fa-solid fa-phone text-rosegold-500"></i>
+            <div>
+              <p class="font-bold text-gray-800">Layanan Whatsapp:</p>
+              <p class="text-gray-500">0812-9900-8800</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Jadwal Praktik Dokter -->
+      <div class="glass-panel rounded-3xl p-5 border border-rosegold-200 shadow-sm bg-white">
+        <div class="flex items-center space-x-3 mb-3">
+          <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">
+            <i class="fa-solid fa-calendar-days"></i>
+          </div>
+          <div>
+            <h3 class="font-serif text-base font-bold text-gray-900">Jadwal Praktik Dokter Spesialis Estetika</h3>
+            <p class="text-[11px] text-gray-500">Pilih tanggal pada reservasi, dokter akan otomatis disesuaikan.</p>
+          </div>
+        </div>
+        <div id="doctor-schedule-cards" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+
+      <!-- KATALOG BULATAN KATEGORI & DAFTAR COMPACT -->
+      <div class="glass-panel rounded-3xl p-6 border border-rosegold-200 shadow-sm space-y-4 bg-white">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-rosegold-100">
+          <div>
+            <h3 class="font-serif text-lg font-bold text-gray-900">Katalog Treatment Perawatan</h3>
+            <p class="text-xs text-gray-500">Pilih bulatan kategori untuk melihat daftar treatment secara ringkas.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="filterServices('ALL')" id="btn-cat-ALL" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-rosegold-500 text-white shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-border-all"></i> Semua
+            </button>
+            <button onclick="filterServices('Facial')" id="btn-cat-Facial" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rosegold-50 text-rosegold-700 hover:bg-rosegold-100 transition flex items-center gap-1.5 border border-rosegold-200">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Facial
+            </button>
+            <button onclick="filterServices('Laser')" id="btn-cat-Laser" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rosegold-50 text-rosegold-700 hover:bg-rosegold-100 transition flex items-center gap-1.5 border border-rosegold-200">
+              <i class="fa-solid fa-bolt"></i> Laser
+            </button>
+            <button onclick="filterServices('Anti-Aging')" id="btn-cat-Anti-Aging" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rosegold-50 text-rosegold-700 hover:bg-rosegold-100 transition flex items-center gap-1.5 border border-rosegold-200">
+              <i class="fa-solid fa-spa"></i> Anti-Aging
+            </button>
+            <button onclick="filterServices('Injeksi')" id="btn-cat-Injeksi" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rosegold-50 text-rosegold-700 hover:bg-rosegold-100 transition flex items-center gap-1.5 border border-rosegold-200">
+              <i class="fa-solid fa-syringe"></i> Injeksi
+            </button>
+          </div>
+        </div>
+
+        <div id="services-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 max-h-[360px] overflow-y-auto custom-scrollbar pr-1"></div>
+      </div>
+
+      <!-- Formulir Booking & Tiket -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 shadow-sm border border-rosegold-200">
+          <div class="flex items-center space-x-3 mb-6 pb-4 border-b border-rosegold-100">
+            <div class="w-10 h-10 rounded-2xl bg-rosegold-100 text-rosegold-600 flex items-center justify-center font-bold text-lg">
+              <i class="fa-regular fa-calendar-check"></i>
+            </div>
+            <div>
+              <h3 class="font-serif text-xl font-bold text-gray-900">Formulir Reservasi Pasien</h3>
+              <p class="text-xs text-gray-500">Pilih tanggal kunjungan untuk penentuan dokter otomatis</p>
+            </div>
+          </div>
+
+          <form id="form-booking" onsubmit="submitPatientBooking(event)" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Nama Lengkap Pasien *</label>
+                <input type="text" id="bk-name" required placeholder="Contoh: Anisa Rahma"
+                  class="w-full px-4 py-2.5 rounded-xl border border-rosegold-200 text-sm focus:outline-none focus:ring-2 focus:ring-rosegold-400 bg-white">
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Nomor WhatsApp *</label>
+                <input type="tel" id="bk-phone" required placeholder="081234567890"
+                  class="w-full px-4 py-2.5 rounded-xl border border-rosegold-200 text-sm focus:outline-none focus:ring-2 focus:ring-rosegold-400 bg-white">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Pilih Layanan / Treatment *</label>
+                <select id="bk-service" required onchange="updateBookingEstimate()" class="w-full px-4 py-2.5 rounded-xl border border-rosegold-200 text-sm focus:outline-none focus:ring-2 focus:ring-rosegold-400 bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Tanggal Reservasi *</label>
+                <input type="date" id="bk-date" required onchange="onBookingDateChange()" class="w-full px-4 py-2.5 rounded-xl border border-rosegold-200 text-sm focus:outline-none focus:ring-2 focus:ring-rosegold-400 bg-white">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Dokter Penanggung Jawab</label>
+                <select id="bk-doctor" required class="w-full px-4 py-2.5 rounded-xl border border-amber-300 text-sm font-bold text-amber-900 bg-amber-50/50 focus:outline-none"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Jam Slot Kunjungan *</label>
+                <select id="bk-time" required class="w-full px-4 py-2.5 rounded-xl border border-rosegold-200 text-sm focus:outline-none focus:ring-2 focus:ring-rosegold-400 bg-white">
+                  <option value="09:00 WIB">09:00 WIB</option>
+                  <option value="10:30 WIB">10:30 WIB</option>
+                  <option value="13:00 WIB">13:00 WIB</option>
+                  <option value="15:00 WIB">15:00 WIB</option>
+                  <option value="17:00 WIB">17:00 WIB</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-4 bg-rosegold-50 rounded-2xl border border-rosegold-200 flex justify-between items-center">
+              <div>
+                <p class="text-xs text-gray-500 font-medium">Estimasi Biaya Perawatan</p>
+                <p class="text-[10px] text-rosegold-600">*Belum termasuk konsultasi & resep obat jika ada</p>
+              </div>
+              <span id="bk-price-preview" class="text-lg font-bold text-rosegold-700">Rp 0</span>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 gradient-rosegold text-white font-bold rounded-xl shadow-md hover:opacity-95 transition text-sm flex items-center justify-center space-x-2">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Kirim Reservasi Sekarang</span>
+            </button>
+          </form>
+        </div>
+
+        <div id="booking-ticket-box" class="lg:col-span-5 glass-panel rounded-3xl p-6 shadow-md border-2 border-rosegold-300 relative bg-white">
+          <div class="text-center pb-4 border-b border-dashed border-rosegold-200">
+            <div class="w-12 h-12 rounded-full bg-rosegold-100 text-rosegold-600 mx-auto flex items-center justify-center text-xl mb-2">
+              <i class="fa-solid fa-file-invoice"></i>
+            </div>
+            <span id="ticket-badge-status" class="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold uppercase tracking-wider">
+              Menunggu Kedatangan
+            </span>
+            <h3 class="font-serif text-xl font-bold text-gray-900 mt-2">Bukti Booking Saya</h3>
+            <p class="text-xs text-gray-400">Simpan bukti reservasi ini saat tiba di klinik</p>
+          </div>
+
+          <div id="ticket-content-body" class="py-6 space-y-4">
+            <div class="text-center py-8 text-gray-400">
+              <i class="fa-solid fa-receipt text-5xl mb-2 text-rosegold-200"></i>
+              <p class="text-xs">Silakan isi formulir di sebelah kiri untuk menerbitkan bukti booking resmi.</p>
+            </div>
+          </div>
+
+          <div id="ticket-footer-actions" class="hidden border-t border-rosegold-100 pt-4 flex flex-col gap-2">
+            <button onclick="window.print()" class="w-full py-2.5 bg-rosegold-100 hover:bg-rosegold-200 text-rosegold-700 text-xs font-bold rounded-xl transition flex items-center justify-center space-x-2">
+              <i class="fa-solid fa-print"></i>
+              <span>Cetak / Simpan Bukti Booking</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- 2. ADMIN VIEW                                       -->
+    <!-- =================================================== -->
+    <section id="view-admin" class="role-view space-y-6 hidden">
+      <div class="flex items-center justify-between bg-rosegold-50 p-4 rounded-2xl border border-rosegold-200">
+        <div>
+          <h3 class="font-serif text-lg font-bold text-rosegold-800">Panel Administrasi & Registrasi Pasien</h3>
+          <p class="text-xs text-gray-500">Kelola pendaftaran walk-in, cetak kartu member eksklusif, serta atur riwayat.</p>
+        </div>
+        <span class="px-3 py-1 bg-rosegold-200 text-rosegold-800 text-xs font-bold rounded-full">Admin Active</span>
+      </div>
+
+      <div class="flex space-x-2 border-b border-rosegold-200 pb-3">
+        <button id="admin-tab-btn-queue" onclick="switchAdminTab('queue')" class="px-4 py-2 rounded-xl text-xs font-bold bg-rosegold-500 text-white shadow transition">
+          <i class="fa-solid fa-list-check mr-1.5"></i> Antrean Pasien Aktif
+        </button>
+        <button id="admin-tab-btn-history" onclick="switchAdminTab('history')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-gray-700 border border-rosegold-200 shadow-sm transition">
+          <i class="fa-solid fa-clock-rotate-left mr-1.5 text-rosegold-500"></i> Riwayat Pendaftaran Pasien
+        </button>
+      </div>
+
+      <div id="admin-tab-queue" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-rosegold-200 shadow-sm flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold"><i class="fa-solid fa-users"></i></div>
+            <div><p class="text-[11px] text-gray-500 font-semibold">Total Pasien Hari Ini</p><h4 id="adm-stat-total" class="text-xl font-extrabold text-gray-800">0</h4></div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-rosegold-200 shadow-sm flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold"><i class="fa-solid fa-clock"></i></div>
+            <div><p class="text-[11px] text-gray-500 font-semibold">Menunggu Dokter</p><h4 id="adm-stat-waiting" class="text-xl font-extrabold text-amber-600">0</h4></div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-rosegold-200 shadow-sm flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold"><i class="fa-solid fa-user-doctor"></i></div>
+            <div><p class="text-[11px] text-gray-500 font-semibold">Pemeriksaan Dokter</p><h4 id="adm-stat-consult" class="text-xl font-extrabold text-purple-600">0</h4></div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-rosegold-200 shadow-sm flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold"><i class="fa-solid fa-circle-check"></i></div>
+            <div><p class="text-[11px] text-gray-500 font-semibold">Selesai Berobat</p><h4 id="adm-stat-done" class="text-xl font-extrabold text-emerald-600">0</h4></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm h-fit">
+            <h3 class="font-serif text-base font-bold text-gray-900 mb-3 flex items-center gap-2"><i class="fa-solid fa-user-plus text-rosegold-500"></i> Pendaftaran Walk-in</h3>
+            <form id="form-walkin" onsubmit="submitWalkin(event)" class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Nama Pasien</label>
+                <input type="text" id="walk-name" required placeholder="Nama..." class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">No WhatsApp</label>
+                <input type="tel" id="walk-phone" required placeholder="08xxx..." class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Status Keanggotaan</label>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <label class="flex items-center space-x-2 p-2 bg-white rounded-xl border border-rosegold-200 cursor-pointer">
+                    <input type="radio" name="walk-member" value="Member" checked class="text-rosegold-600">
+                    <span class="font-semibold text-gray-700">Member</span>
+                  </label>
+                  <label class="flex items-center space-x-2 p-2 bg-white rounded-xl border border-rosegold-200 cursor-pointer">
+                    <input type="radio" name="walk-member" value="VIP" class="text-rosegold-600">
+                    <span class="font-semibold text-gray-700">VIP Member</span>
+                  </label>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Layanan</label>
+                <select id="walk-service" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs focus:outline-none"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 uppercase mb-1">Dokter Tujuan</label>
+                <select id="walk-doctor" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs focus:outline-none"></select>
+              </div>
+              <button type="submit" class="w-full py-2.5 gradient-rosegold text-white font-bold rounded-xl text-xs shadow hover:opacity-95">+ Masukkan Antrean</button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-8 glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-serif text-base font-bold text-gray-900">Kelola Antrean Pasien Aktif</h3>
+              <input type="text" id="adm-search" oninput="renderAdminTable()" placeholder="Cari pasien / kode..." class="px-3 py-1.5 rounded-lg border border-rosegold-200 text-xs focus:outline-none">
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-rosegold-50 text-rosegold-800 uppercase text-[10px] font-bold">
+                  <tr>
+                    <th class="p-2.5">No Antrean</th>
+                    <th class="p-2.5">Pasien & Member</th>
+                    <th class="p-2.5">Layanan / Dokter</th>
+                    <th class="p-2.5">Status</th>
+                    <th class="p-2.5 text-center">Aksi & Member Card</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-table-body" class="divide-y divide-rosegold-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="admin-tab-history" class="glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-serif text-base font-bold text-gray-900"><i class="fa-solid fa-history text-rosegold-500 mr-2"></i>Riwayat Seluruh Pendaftaran Pasien</h3>
+          <input type="text" id="admin-history-search" oninput="renderAdminRegistrationHistory()" placeholder="Cari pasien..." class="px-3 py-1.5 rounded-lg border border-rosegold-200 text-xs focus:outline-none w-48">
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-rosegold-50 text-rosegold-800 uppercase text-[10px] font-bold">
+              <tr>
+                <th class="p-2.5">Kode Booking</th>
+                <th class="p-2.5">Nama Pasien</th>
+                <th class="p-2.5">No WA</th>
+                <th class="p-2.5">Status Member</th>
+                <th class="p-2.5">Tipe Pendaftaran</th>
+                <th class="p-2.5">Dokter Tujuan</th>
+                <th class="p-2.5">Status Akhir</th>
+                <th class="p-2.5 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="admin-history-tbody" class="divide-y divide-rosegold-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- 3. DOCTOR VIEW                                      -->
+    <!-- =================================================== -->
+    <section id="view-doctor" class="role-view space-y-6 hidden">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-amber-50 p-4 rounded-2xl border border-amber-200 gap-3">
+        <div>
+          <h3 class="font-serif text-lg font-bold text-amber-900">Panel Dokter & Rekam Medis (EMR)</h3>
+          <p class="text-xs text-amber-700">Pemeriksaan kondisi kulit, upload foto before-after, & resep tindakan medis.</p>
+        </div>
+        
+        <div class="flex items-center space-x-2 bg-white px-3 py-1.5 rounded-xl border border-amber-300 shadow-sm">
+          <i class="fa-solid fa-user-doctor text-amber-600 text-xs"></i>
+          <span class="text-xs font-bold text-amber-900">Dokter Praktik:</span>
+          <select id="doc-active-filter" onchange="onDoctorFilterChange()" class="text-xs font-bold text-amber-900 focus:outline-none bg-transparent"></select>
+        </div>
+      </div>
+
+      <div class="flex space-x-2 border-b border-rosegold-200 pb-3">
+        <button id="doc-tab-btn-queue" onclick="switchDoctorTab('queue')" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white shadow transition">
+          <i class="fa-solid fa-stethoscope mr-1.5"></i> Antrean Pasien Dokter
+        </button>
+        <button id="doc-tab-btn-history" onclick="switchDoctorTab('history')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-gray-700 border border-rosegold-200 shadow-sm transition">
+          <i class="fa-solid fa-notes-medical mr-1.5 text-amber-600"></i> Riwayat EMR Dokter
+        </button>
+      </div>
+
+      <div id="doc-tab-queue" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm">
+          <h3 class="font-serif text-sm font-bold text-gray-900 mb-3 flex items-center justify-between">
+            <span><i class="fa-solid fa-user-clock text-amber-500 mr-2"></i>Antrean Pasien Anda</span>
+            <span id="doc-waiting-badge" class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-[10px] font-bold">0</span>
+          </h3>
+          <div id="doc-patient-queue" class="space-y-2.5 max-h-[480px] overflow-y-auto custom-scrollbar pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-8 glass-panel rounded-2xl p-6 border border-rosegold-200 shadow-sm">
+          <div id="doc-empty-state" class="text-center py-16 text-gray-400">
+            <i class="fa-solid fa-notes-medical text-5xl mb-3 text-rosegold-200"></i>
+            <p class="text-xs font-semibold">Pilih pasien dari antrean di sebelah kiri untuk mengisi Rekam Medis (EMR).</p>
+          </div>
+
+          <div id="doc-emr-container" class="hidden space-y-5">
+            <div class="bg-rosegold-50 p-4 rounded-2xl border border-rosegold-200 flex justify-between items-center">
+              <div>
+                <span id="emr-patient-code" class="text-xs font-bold text-rosegold-600">#ORD-000</span>
+                <h3 id="emr-patient-name" class="font-serif text-lg font-bold text-gray-900">Nama Pasien</h3>
+                <p id="emr-patient-sub" class="text-xs text-gray-600 mt-1 font-medium bg-white/80 px-2.5 py-1 rounded-lg border border-rosegold-200 inline-block">No HP: - | Layanan Awal: -</p>
+              </div>
+              <span class="px-3 py-1 bg-purple-100 text-purple-700 font-bold text-xs rounded-full">Pemeriksaan Active</span>
+            </div>
+
+            <form id="form-emr" onsubmit="submitEmr(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Tipe Kulit Pasien</label>
+                  <select id="emr-skin" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs focus:outline-none">
+                    <option value="Normal">Normal</option>
+                    <option value="Oily (Berminyak)">Oily (Berminyak)</option>
+                    <option value="Dry (Kering)">Dry (Kering)</option>
+                    <option value="Combination (Kombinasi)">Combination (Kombinasi)</option>
+                    <option value="Sensitif">Sensitif</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Keluhan Utama</label>
+                  <input type="text" id="emr-complaint" required placeholder="Contoh: Flek hitam & kusam" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs focus:outline-none">
+                </div>
+              </div>
+
+              <!-- FOTO BEFORE-AFTER -->
+              <div class="bg-amber-50/60 p-3.5 rounded-2xl border border-amber-200 space-y-2">
+                <span class="text-xs font-bold text-amber-900 uppercase flex items-center gap-1.5">
+                  <i class="fa-solid fa-camera text-amber-600"></i> Dokumentasi Foto Kulit (Before & After)
+                </span>
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label class="block text-[10px] text-gray-500 mb-1 font-semibold">Foto Before (Sebelum):</label>
+                    <input type="file" id="emr-img-before" accept="image/*" onchange="previewEmrImage(event, 'preview-before')" class="text-[11px] w-full">
+                    <img id="preview-before" class="mt-2 w-full h-24 object-cover rounded-xl border border-amber-300 hidden">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-gray-500 mb-1 font-semibold">Foto After (Sesudah):</label>
+                    <input type="file" id="emr-img-after" accept="image/*" onchange="previewEmrImage(event, 'preview-after')" class="text-[11px] w-full">
+                    <img id="preview-after" class="mt-2 w-full h-24 object-cover rounded-xl border border-amber-300 hidden">
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Diagnosa & Catatan Medis Dokter</label>
+                <textarea id="emr-notes" rows="2" required placeholder="Catatan resep, anjuran pemakaian krim..." class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs focus:outline-none"></textarea>
+              </div>
+
+              <div class="border-t border-rosegold-100 pt-3">
+                <div class="flex justify-between items-center mb-2">
+                  <span class="text-xs font-bold uppercase text-gray-700">Resep Tindakan & Macam Skincare</span>
+                  <div class="flex gap-2">
+                    <button type="button" onclick="addEmrRow('treatment')" class="px-2.5 py-1 bg-rosegold-100 hover:bg-rosegold-200 text-rosegold-700 font-bold text-xs rounded-lg">+ Tindakan</button>
+                    <button type="button" onclick="addEmrRow('skincare')" class="px-2.5 py-1 bg-tealaccent/10 hover:bg-tealaccent/20 text-tealaccent font-bold text-xs rounded-lg">+ Skincare</button>
+                  </div>
+                </div>
+                <div id="emr-items-list" class="space-y-2"></div>
+              </div>
+
+              <div class="pt-3 border-t border-rosegold-100 flex justify-end">
+                <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow flex items-center space-x-2">
+                  <i class="fa-solid fa-paper-plane"></i>
+                  <span>Selesaikan & Kirim Tagihan Ke Kasir</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div id="doc-tab-history" class="glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-serif text-base font-bold text-gray-900"><i class="fa-solid fa-file-medical text-amber-600 mr-2"></i>Riwayat Rekam Medis (EMR) Pasien Selesai</h3>
+          <input type="text" id="doc-history-search" oninput="renderDoctorEmrHistory()" placeholder="Cari nama pasien..." class="px-3 py-1.5 rounded-lg border border-rosegold-200 text-xs focus:outline-none w-64">
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-rosegold-50 text-rosegold-800 uppercase text-[10px] font-bold">
+              <tr>
+                <th class="p-2.5">Kode</th>
+                <th class="p-2.5">Nama Pasien</th>
+                <th class="p-2.5">Dokumentasi Foto</th>
+                <th class="p-2.5">Tipe Kulit & Keluhan</th>
+                <th class="p-2.5">Diagnosa & Resep</th>
+                <th class="p-2.5 text-center">Status</th>
+                <th class="p-2.5 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="doc-history-tbody" class="divide-y divide-rosegold-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- 4. CASHIER / POS VIEW                               -->
+    <!-- =================================================== -->
+    <section id="view-cashier" class="role-view space-y-6 hidden">
+      <div class="flex items-center justify-between bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+        <div>
+          <h3 class="font-serif text-lg font-bold text-emerald-900">Panel Kasir, POS & Pembayaran Lunas</h3>
+          <p class="text-xs text-emerald-700">Proses tagihan pasien, pemotongan stok otomatis, dan cetak nota.</p>
+        </div>
+        <span class="px-3 py-1 bg-emerald-200 text-emerald-900 text-xs font-bold rounded-full">Kasir Active</span>
+      </div>
+
+      <div class="flex space-x-2 border-b border-rosegold-200 pb-3">
+        <button id="tab-btn-queue" onclick="switchCashierTab('queue')" class="px-4 py-2 rounded-xl text-xs font-bold bg-rosegold-500 text-white shadow transition">
+          <i class="fa-solid fa-cash-register mr-1.5"></i> Antrean Pembayaran Aktif
+        </button>
+        <button id="tab-btn-history" onclick="switchCashierTab('history')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-gray-700 border border-rosegold-200 shadow-sm transition">
+          <i class="fa-solid fa-clock-rotate-left mr-1.5 text-rosegold-500"></i> Riwayat Pembayaran & Struk Lunas
+        </button>
+      </div>
+
+      <div id="cashier-tab-queue" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm">
+          <h3 class="font-serif text-sm font-bold text-gray-900 mb-3 flex items-center justify-between">
+            <span><i class="fa-solid fa-receipt text-emerald-500 mr-2"></i>Tagihan Menunggu Bayar</span>
+            <span id="cashier-waiting-badge" class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">0</span>
+          </h3>
+          <div id="cashier-patient-queue" class="space-y-2.5 max-h-[480px] overflow-y-auto custom-scrollbar pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-8 glass-panel rounded-2xl p-6 border border-rosegold-200 shadow-sm">
+          <div id="cashier-empty-state" class="text-center py-16 text-gray-400">
+            <i class="fa-solid fa-cash-register text-5xl mb-3 text-rosegold-200"></i>
+            <p class="text-xs font-semibold">Pilih pasien dari antrean kasir untuk memproses transaksi.</p>
+          </div>
+
+          <div id="cashier-checkout-container" class="hidden space-y-5">
+            <div class="bg-rosegold-50 p-4 rounded-2xl border border-rosegold-200 flex justify-between items-center">
+              <div>
+                <span id="cash-bill-code" class="text-xs font-bold text-rosegold-600">#ORD-000</span>
+                <h3 id="cash-patient-name" class="font-serif text-lg font-bold text-gray-900">Nama Pasien</h3>
+                <p id="cash-doctor-name" class="text-xs text-rosegold-800 font-bold mt-0.5"><i class="fa-solid fa-user-doctor mr-1"></i> Dokter Penanggung Jawab: -</p>
+              </div>
+              <span id="cash-bill-date" class="text-xs font-semibold text-gray-500">-</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-rosegold-50 text-rosegold-800 uppercase text-[10px] font-bold">
+                  <tr>
+                    <th class="p-2">Item / Layanan / Skincare</th>
+                    <th class="p-2 text-center">Qty</th>
+                    <th class="p-2 text-right">Harga</th>
+                    <th class="p-2 text-right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody id="cash-items-body" class="divide-y divide-rosegold-100"></tbody>
+              </table>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-rosegold-200 space-y-3 text-xs">
+              <div class="flex justify-between">
+                <span class="text-gray-500">Subtotal Item:</span>
+                <span id="cash-subtotal" class="font-bold">Rp 0</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-500">Biaya Konsultasi Dokter:</span>
+                <span id="cash-consult" class="font-bold">Rp 50.000</span>
+              </div>
+
+              <!-- CHECKBOX VIP MANUAL -->
+              <div class="p-3 bg-amber-50/80 rounded-xl border border-amber-200 flex items-center justify-between">
+                <label class="flex items-center space-x-2.5 cursor-pointer">
+                  <input type="checkbox" id="cash-vip-check" onchange="calcCashierTotals()" class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                  <div>
+                    <span class="font-bold text-amber-900"><i class="fa-solid fa-crown text-amber-500 mr-1"></i> Layanan Ruang Privat VIP (+Rp 150.000)</span>
+                    <p class="text-[10px] text-amber-700">Centang jika pelanggan meminta ruangan tunggu & treatment privat khusus.</p>
+                  </div>
+                </label>
+                <span class="font-bold text-amber-800">Rp 150.000</span>
+              </div>
+
+              <div class="flex justify-between items-center">
+                <span class="text-gray-500">Diskon / Promo Member:</span>
+                <div class="flex items-center space-x-2">
+                  <select id="cash-disc-select" onchange="calcCashierTotals()" class="px-2 py-1 rounded border border-rosegold-200 text-xs focus:outline-none">
+                    <option value="0">Tidak Ada</option>
+                    <option value="5">Member Regular (5%)</option>
+                    <option value="10">Promo Cantik (10%)</option>
+                    <option value="15">VIP Member (15%)</option>
+                  </select>
+                  <span id="cash-disc-amount" class="font-bold text-rosegold-600">- Rp 0</span>
+                </div>
+              </div>
+
+              <div class="border-t border-rosegold-200 pt-2 flex justify-between text-sm font-extrabold text-gray-900">
+                <span>TOTAL BAYAR:</span>
+                <span id="cash-grand-total" class="text-rosegold-600">Rp 0</span>
+              </div>
+            </div>
+
+            <form id="form-cash-pay" onsubmit="processPayment(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Metode Bayar</label>
+                  <select id="pay-method" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs focus:outline-none">
+                    <option value="Tunai / Cash">Tunai / Cash</option>
+                    <option value="QRIS / E-Wallet">QRIS / E-Wallet</option>
+                    <option value="Debit / Credit Card">Debit / Credit Card</option>
+                    <option value="Transfer Bank">Transfer Bank</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Uang Diterima (Rp)</label>
+                  <input type="number" id="pay-amount" required oninput="calcCashierTotals()" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 text-xs font-bold focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-emerald-700 mb-1">Uang Kembalian</label>
+                  <div id="pay-change-text" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 font-extrabold text-xs flex items-center">
+                    Rp 0
+                  </div>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow flex items-center justify-center space-x-2">
+                <i class="fa-solid fa-print"></i>
+                <span>Proses Bayar & Potong Stok Skincare</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div id="cashier-tab-history" class="glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-serif text-base font-bold text-gray-900"><i class="fa-solid fa-list-check text-rosegold-500 mr-2"></i>Daftar Riwayat Transaksi Lunas</h3>
+          <input type="text" id="history-search" oninput="renderPaymentHistory()" placeholder="Cari pasien..." class="px-3 py-1.5 rounded-lg border border-rosegold-200 text-xs focus:outline-none w-48">
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-rosegold-50 text-rosegold-800 uppercase text-[10px] font-bold">
+              <tr>
+                <th class="p-2.5">No. Nota</th>
+                <th class="p-2.5">Nama Pasien</th>
+                <th class="p-2.5">Rincian Item</th>
+                <th class="p-2.5">Metode</th>
+                <th class="p-2.5 text-right">Total Bayar</th>
+                <th class="p-2.5 text-center">Aksi Nota</th>
+                <th class="p-2.5 text-center">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="payment-history-tbody" class="divide-y divide-rosegold-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- 5. DASHBOARD STOK & INVENTARIS PRODUK               -->
+    <!-- =================================================== -->
+    <section id="view-inventory" class="role-view space-y-6 hidden">
+      <div class="flex items-center justify-between bg-teal-50 p-4 rounded-2xl border border-teal-200">
+        <div>
+          <h3 class="font-serif text-lg font-bold text-teal-900">Dashboard Inventaris & Stok Skincare</h3>
+          <p class="text-xs text-teal-700">Pantau ketersediaan produk, tambah produk baru, & perbarui stok obat.</p>
+        </div>
+        <button onclick="openAddProductModal()" class="px-4 py-2 bg-tealaccent text-white rounded-xl text-xs font-bold shadow hover:opacity-90">
+          + Tambah Produk Skincare
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-teal-200 shadow-sm flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold"><i class="fa-solid fa-boxes-stacked"></i></div>
+          <div><p class="text-[11px] text-gray-500 font-semibold">Total Jenis Skincare</p><h4 id="inv-stat-total" class="text-xl font-extrabold text-gray-800">0</h4></div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-teal-200 shadow-sm flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold"><i class="fa-solid fa-square-check"></i></div>
+          <div><p class="text-[11px] text-gray-500 font-semibold">Stok Aman</p><h4 id="inv-stat-safe" class="text-xl font-extrabold text-emerald-600">0</h4></div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-teal-200 shadow-sm flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center font-bold"><i class="fa-solid fa-triangle-exclamation"></i></div>
+          <div><p class="text-[11px] text-gray-500 font-semibold">Stok Menipis (<=5)</p><h4 id="inv-stat-low" class="text-xl font-extrabold text-red-600">0</h4></div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-teal-50 text-teal-900 uppercase text-[10px] font-bold">
+              <tr>
+                <th class="p-2.5">ID Produk</th>
+                <th class="p-2.5">Nama Produk Skincare</th>
+                <th class="p-2.5">Harga Jual</th>
+                <th class="p-2.5">Sisa Stok</th>
+                <th class="p-2.5">Status</th>
+                <th class="p-2.5 text-center">Tambah Stok</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody" class="divide-y divide-rosegold-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- 6. DASHBOARD ANALYTICS & GRAFIK                     -->
+    <!-- =================================================== -->
+    <section id="view-analytics" class="role-view space-y-6 hidden">
+      <div class="flex items-center justify-between bg-purple-50 p-4 rounded-2xl border border-purple-200">
+        <div>
+          <h3 class="font-serif text-lg font-bold text-purple-900">Dashboard Executive Analytics & Laporan</h3>
+          <p class="text-xs text-purple-700">Visualisasi statistik pendapatan, grafik performa, dan rincian pembayaran.</p>
+        </div>
+        <span class="px-3 py-1 bg-purple-200 text-purple-900 text-xs font-bold rounded-full">Real-time Analytics</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-purple-100 shadow-sm">
+          <p class="text-[11px] text-gray-500 font-semibold mb-1">Total Omset Pendapatan</p>
+          <h3 id="ana-stat-omset" class="text-xl font-extrabold text-purple-700">Rp 0</h3>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-purple-100 shadow-sm">
+          <p class="text-[11px] text-gray-500 font-semibold mb-1">Total Transaksi Lunas</p>
+          <h3 id="ana-stat-trx" class="text-xl font-extrabold text-gray-800">0 Pasien</h3>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-purple-100 shadow-sm">
+          <p class="text-[11px] text-gray-500 font-semibold mb-1">Pasien Member VIP</p>
+          <h3 id="ana-stat-members" class="text-xl font-extrabold text-emerald-600">0 Orang</h3>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-purple-100 shadow-sm">
+          <p class="text-[11px] text-gray-500 font-semibold mb-1">Rata-rata Transaksi</p>
+          <h3 id="ana-stat-avg" class="text-xl font-extrabold text-amber-600">Rp 0</h3>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm bg-white">
+          <h4 class="font-serif font-bold text-gray-800 text-sm mb-4"><i class="fa-solid fa-chart-area text-purple-600 mr-2"></i>Tren Grafik Pendapatan</h4>
+          <div class="h-64">
+            <canvas id="chartRevenue"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 border border-rosegold-200 shadow-sm bg-white flex flex-col justify-between">
+          <h4 class="font-serif font-bold text-gray-800 text-sm mb-2"><i class="fa-solid fa-chart-pie text-rosegold-500 mr-2"></i>Metode Pembayaran (Cash, QRIS, Transfer, Debit)</h4>
+          <div class="h-56 flex justify-center items-center">
+            <canvas id="chartPaymentMethod"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL PIN SECURITY STAFF -->
+  <div id="pin-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full mx-4 shadow-2xl border border-rosegold-200 text-center relative">
+      <button onclick="closePinModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      <div class="w-14 h-14 rounded-2xl bg-rosegold-100 text-rosegold-600 mx-auto flex items-center justify-center text-2xl mb-4">
+        <i class="fa-solid fa-user-shield"></i>
+      </div>
+      <h3 class="font-serif text-xl font-bold text-gray-900 mb-1">Otorisasi Staff Klinik</h3>
+      <p class="text-xs text-gray-500 mb-5">Masukkan PIN untuk membuka seluruh panel manajemen.</p>
+      <form onsubmit="verifyPinSubmit(event)" class="space-y-4">
+        <div>
+          <input type="password" id="pin-input" maxlength="6" autofocus placeholder="****" 
+            class="w-full text-center text-2xl tracking-[0.5em] font-bold py-3 rounded-2xl border border-rosegold-300 focus:outline-none focus:ring-2 focus:ring-rosegold-400 bg-rosegold-50">
+        </div>
+        <p id="pin-error-msg" class="text-xs text-red-500 hidden font-semibold">PIN salah! Coba lagi.</p>
+        <button type="submit" class="w-full py-3 gradient-rosegold text-white font-bold rounded-xl text-xs shadow hover:opacity-95">Buka Panel Staff</button>
+      </form>
+      <p class="text-[10px] text-gray-400 mt-4">*Default PIN: <span class="font-mono font-bold text-gray-600">1234</span></p>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT DATA ANTREAN OLEH DOKTER / ADMIN -->
+  <div id="modal-edit-patient" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rosegold-200 relative">
+      <button onclick="closeEditPatientModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      
+      <h3 class="font-serif text-lg font-bold text-gray-900 mb-1 text-center">Ubah Data Antrean Pasien</h3>
+      <p class="text-xs text-gray-500 text-center mb-5">Perbarui nama, status member, atau layanan treatment pasien.</p>
+
+      <form id="form-edit-patient" onsubmit="submitEditPatient(event)" class="space-y-4 text-xs">
+        <input type="hidden" id="edit-app-id">
+        <div>
+          <label class="block font-bold uppercase text-gray-600 mb-1">Nama Pasien</label>
+          <input type="text" id="edit-name" required class="w-full px-3 py-2 rounded-xl border border-rosegold-200 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-gray-600 mb-1">No WhatsApp</label>
+          <input type="tel" id="edit-phone" required class="w-full px-3 py-2 rounded-xl border border-rosegold-200 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-gray-600 mb-1">Status Keanggotaan</label>
+          <select id="edit-member" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 focus:outline-none">
+            <option value="Non-Member">Non-Member</option>
+            <option value="Member">Member Regular</option>
+            <option value="VIP">VIP Member</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-gray-600 mb-1">Layanan / Treatment</label>
+          <select id="edit-service" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 focus:outline-none"></select>
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-gray-600 mb-1">Dokter Penanggung Jawab</label>
+          <select id="edit-doctor" class="w-full px-3 py-2 rounded-xl border border-rosegold-200 focus:outline-none"></select>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 gradient-rosegold text-white font-bold rounded-xl shadow hover:opacity-95">Simpan Perubahan</button>
+          <button type="button" onclick="closeEditPatientModal()" class="px-4 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KARTU MEMBER (REGULAR & VIP TERPISAH) -->
+  <div id="modal-member-card" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rosegold-200 relative">
+      <button onclick="closeMemberCardModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      
+      <h3 id="card-modal-title" class="font-serif text-lg font-bold text-gray-900 mb-1 text-center">Kartu Anggota Member</h3>
+      <p class="text-xs text-gray-500 text-center mb-5">Pratinjau kartu loyalty resmi AIS Beauty Clinic.</p>
+
+      <div id="print-area-target">
+        
+        <!-- KARTU MEMBER REGULAR (Tanpa Mahkota, Soft Rosegold) -->
+        <div id="card-regular-template" class="hidden rounded-2xl p-5 text-gray-800 shadow-xl relative overflow-hidden border border-rosegold-300 bg-gradient-to-br from-white via-rosegold-50 to-rosegold-100">
+          <div class="absolute -right-6 -bottom-6 w-28 h-28 bg-rosegold-200/40 rounded-full blur-xl pointer-events-none"></div>
+          <div class="flex justify-between items-start mb-6">
+            <div>
+              <h4 class="font-serif font-bold text-rosegold-700 text-base tracking-wider">AIS BEAUTY CLINIC</h4>
+              <p class="text-[9px] text-rosegold-500 uppercase tracking-widest font-semibold">Regular Member Card</p>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-rosegold-200/60 flex items-center justify-center text-rosegold-700">
+              <i class="fa-solid fa-spa text-xs"></i>
+            </div>
+          </div>
+
+          <div class="space-y-1 mb-6">
+            <p id="reg-card-patient-name" class="font-bold text-base text-gray-900 tracking-wide">NAMA PASIEN</p>
+            <p id="reg-card-patient-phone" class="font-mono text-xs text-gray-600">0812-XXXX-XXXX</p>
+          </div>
+
+          <div class="flex justify-between items-end border-t border-rosegold-200/80 pt-3">
+            <div>
+              <p class="text-[8px] text-gray-400 uppercase">ID Member Regular</p>
+              <p id="reg-card-patient-id" class="font-mono text-xs font-bold text-rosegold-700">#MEM-000</p>
+            </div>
+            <div class="text-right">
+              <i class="fa-solid fa-qrcode text-3xl text-rosegold-700 opacity-90"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- KARTU VIP MEMBER (Dengan Mahkota, Dark Gold Eksklusif) -->
+        <div id="card-vip-template" class="hidden gradient-vip-gold rounded-2xl p-5 text-white shadow-xl relative overflow-hidden border border-rosegold-300/40">
+          <div class="absolute -right-8 -bottom-8 w-32 h-32 bg-rosegold-500/20 rounded-full blur-xl pointer-events-none"></div>
+          <div class="flex justify-between items-start mb-6">
+            <div>
+              <h4 class="font-serif font-bold text-rosegold-200 text-base tracking-widest">AIS BEAUTY CLINIC</h4>
+              <p class="text-[9px] text-rosegold-300 uppercase tracking-wider">VIP Exclusive Member</p>
+            </div>
+            <i class="fa-solid fa-crown text-amber-400 text-xl"></i>
+          </div>
+
+          <div class="space-y-1 mb-6">
+            <p id="vip-card-patient-name" class="font-bold text-lg text-white tracking-wide">NAMA PASIEN</p>
+            <p id="vip-card-patient-phone" class="font-mono text-xs text-rosegold-200">0812-XXXX-XXXX</p>
+          </div>
+
+          <div class="flex justify-between items-end border-t border-rosegold-400/30 pt-3">
+            <div>
+              <p class="text-[8px] text-gray-400 uppercase">ID VIP Member</p>
+              <p id="vip-card-patient-id" class="font-mono text-xs font-bold text-amber-300">#VIP-000</p>
+            </div>
+            <div class="text-right">
+              <i class="fa-solid fa-qrcode text-3xl text-white opacity-90"></i>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="mt-6 flex gap-2">
+        <button onclick="window.print()" class="flex-1 py-2.5 gradient-rosegold text-white font-bold rounded-xl text-xs shadow hover:opacity-90">
+          <i class="fa-solid fa-print mr-1.5"></i> Cetak Kartu Fisik
+        </button>
+        <button onclick="closeMemberCardModal()" class="px-4 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl text-xs">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NOTA / STRUK -->
+  <div id="modal-receipt" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rosegold-200 relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <button onclick="closeReceiptModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+
+      <div id="print-receipt-area" class="space-y-4 text-gray-800 text-xs">
+        <div class="text-center pb-3 border-b border-gray-200">
+          <h2 class="font-serif text-lg font-bold text-rosegold-700">AIS BEAUTY CLINIC</h2>
+          <p class="text-[10px] text-gray-500">Jl. Aesthetic Radiant No. 88, Jakarta / Serang</p>
+          <p class="text-[10px] text-gray-500">WA: 0812-9900-8800 | IG: @aisbeautyclinic</p>
+          <span class="inline-block mt-2 px-3 py-0.5 bg-emerald-100 text-emerald-800 font-bold text-[10px] rounded-full">LUNAS / PAID</span>
+        </div>
+
+        <div class="space-y-1 text-[11px]">
+          <div class="flex justify-between"><span class="text-gray-500">No. Nota:</span><span id="rcpt-id" class="font-bold">-</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Tanggal:</span><span id="rcpt-date">-</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Pasien:</span><span id="rcpt-patient" class="font-bold">-</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Dokter:</span><span id="rcpt-doctor">-</span></div>
+        </div>
+
+        <div class="border-t border-b border-gray-200 py-2">
+          <table class="w-full text-[11px]">
+            <thead>
+              <tr class="text-gray-500 border-b">
+                <th class="text-left pb-1">Item / Skincare</th>
+                <th class="text-center pb-1">Qty</th>
+                <th class="text-right pb-1">Total</th>
+              </tr>
+            </thead>
+            <tbody id="rcpt-items" class="divide-y divide-gray-100"></tbody>
+          </table>
+        </div>
+
+        <div class="space-y-1 text-[11px]">
+          <div class="flex justify-between"><span class="text-gray-500">Subtotal:</span><span id="rcpt-subtotal">Rp 0</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Konsultasi Dokter:</span><span id="rcpt-consult">Rp 50.000</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Ruang Privat VIP:</span><span id="rcpt-privat">Rp 0</span></div>
+          <div class="flex justify-between"><span class="text-gray-500">Diskon:</span><span id="rcpt-discount">Rp 0</span></div>
+          <div class="flex justify-between font-bold text-sm pt-1 border-t text-rosegold-700"><span>TOTAL:</span><span id="rcpt-total">Rp 0</span></div>
+          <div class="flex justify-between text-gray-500"><span>Metode:</span><span id="rcpt-method">Tunai</span></div>
+          <div class="flex justify-between text-gray-500"><span>Bayar:</span><span id="rcpt-paid">Rp 0</span></div>
+          <div class="flex justify-between text-gray-500 font-bold text-emerald-700"><span>Kembalian:</span><span id="rcpt-change">Rp 0</span></div>
+        </div>
+
+        <div class="text-center pt-3 border-t border-dashed border-gray-300 text-[10px]">
+          <p class="font-bold text-rosegold-600">~ Terima Kasih atas Kunjungan Anda ~</p>
+          <p class="text-gray-400">Semoga kulit Anda semakin sehat & glowing alami</p>
+        </div>
+      </div>
+
+      <div class="mt-4 flex gap-2">
+        <button onclick="window.print()" class="flex-1 py-2 bg-rosegold-500 text-white font-bold rounded-xl text-xs shadow hover:bg-rosegold-600">Cetak Struk Fisik</button>
+        <button onclick="closeReceiptModal()" class="px-3 py-2 bg-gray-100 text-gray-600 font-bold rounded-xl text-xs">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT ENGINE DATA & LOGIK -->
+  <script>
+    const SERVICES = [
+      { id: 'S1', category: 'Facial', name: 'Facial Glowing Premium', price: 250000, desc: 'Pembersihan mendalam, ekstraksi komedo, & serum pencerah.', icon: 'fa-wand-magic-sparkles' },
+      { id: 'S2', category: 'Facial', name: 'Acne Clear Deep Facial', price: 280000, desc: 'Perawatan khusus kulit berjerawat meradang & penyembuhan.', icon: 'fa-leaf' },
+      { id: 'S3', category: 'Laser', name: 'Laser Acne & Scar Treatment', price: 650000, desc: 'Teknologi laser intensif untuk menyamarkan bekas jerawat.', icon: 'fa-bolt' },
+      { id: 'S4', category: 'Laser', name: 'Laser Rejuvenation & Whitening', price: 750000, desc: 'Mencerahkan warna kulit & merangsang kolagen wajah.', icon: 'fa-sun' },
+      { id: 'S5', category: 'Anti-Aging', name: 'Chemical Peeling Anti-Aging', price: 350000, desc: 'Eksfoliasi sel kulit mati untuk meremajakan tekstur wajah.', icon: 'fa-spa' },
+      { id: 'S6', category: 'Anti-Aging', name: 'Gold V-Shape HIFU Treatment', price: 1100000, desc: 'Mengencangkan kulit kendur tanpa operasi & meniruskan pipi.', icon: 'fa-gem' },
+      { id: 'S7', category: 'Injeksi', name: 'Botox & Skin Booster Injections', price: 1200000, desc: 'Injeksi nutrisi tinggi untuk mengencangkan & melembabkan kulit.', icon: 'fa-syringe' },
+      { id: 'S8', category: 'Injeksi', name: 'Infusion Glowing Whitening', price: 500000, desc: 'Infus vitamin pencerah tubuh & wajah secara menyeluruh.', icon: 'fa-droplet' }
+    ];
+
+    const DOCTORS = [
+      { id: 'D1', name: 'dr. Alisa Pratama, Sp.DVE', days: [1, 3, 5], dayNames: 'Senin, Rabu, Jumat' },
+      { id: 'D2', name: 'dr. Maya Indah, M.Biomed', days: [2, 4, 6], dayNames: 'Selasa, Kamis, Sabtu' },
+      { id: 'D3', name: 'dr. Rendy Utama, Aesthetic Dip.', days: [1, 2, 4, 6], dayNames: 'Senin, Selasa, Kamis, Sabtu' }
+    ];
+
+    let PRODUCTS = JSON.parse(localStorage.getItem('ais_clinic_products')) || [
+      { id: 'P1', name: 'Sunscreen Gel SPF 50 PA++++', price: 95000, stock: 25 },
+      { id: 'P2', name: 'Brightening Night Cream Exclusive', price: 135000, stock: 4 },
+      { id: 'P3', name: 'Gentle Ph Balanced Cleansing Foam', price: 80000, stock: 18 },
+      { id: 'P4', name: 'Acne Spot Treatment Gel', price: 110000, stock: 3 },
+      { id: 'P5', name: 'Hydrating Hyalu Serum 30ml', price: 145000, stock: 12 },
+      { id: 'P6', name: 'Vitamin C Glowing Booster Serum', price: 155000, stock: 8 }
+    ];
+
+    let appointments = JSON.parse(localStorage.getItem('ais_clinic_appointments')) || [
+      {
+        id: 'ORD-101',
+        name: 'Siti Nurhaliza',
+        phone: '08123456789',
+        serviceId: 'S1',
+        doctorId: 'D1',
+        date: '2026-11-05',
+        time: '10:30 WIB',
+        isMember: 'VIP',
+        type: 'Online Booking',
+        status: 'Menunggu Dokter',
+        paymentInfo: { method: 'QRIS / E-Wallet', rawTotal: 250000 },
+        emr: {
+          skinType: 'Oily',
+          complaint: 'Kusam',
+          notes: 'Gunakan rutin',
+          items: [{type: 'treatment', id: 'S1', name: 'Facial Glowing Premium', price: 250000, qty: 1}]
+        }
+      }
+    ];
+
+    let currentSelectedEmrId = null;
+    let currentSelectedCashierId = null;
+    let emrTempRows = [];
+    let isStaffLoggedIn = false;
+    let calculatedGrandTotal = 0;
+    let calculatedChange = 0;
+
+    let chartRevenueInstance = null;
+    let chartPaymentInstance = null;
+
+    function saveToLocalStorage() {
+      localStorage.setItem('ais_clinic_appointments', JSON.stringify(appointments));
+      localStorage.setItem('ais_clinic_products', JSON.stringify(PRODUCTS));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('bk-date').value = new Date().toISOString().split('T')[0];
+      renderServicesUI('ALL');
+      renderDoctorScheduleCards();
+      populateDropdowns();
+      populateDoctorFilter();
+      onBookingDateChange();
+      updateBookingEstimate();
+      updateRoleBadges();
+    });
+
+    function renderDoctorScheduleCards() {
+      const container = document.getElementById('doctor-schedule-cards');
+      if(!container) return;
+      container.innerHTML = DOCTORS.map(d => `
+        <div class="p-2.5 bg-rosegold-50 rounded-xl border border-rosegold-200 flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-rosegold-200 text-rosegold-800 flex items-center justify-center font-bold text-xs">
+            <i class="fa-solid fa-user-doctor"></i>
+          </div>
+          <div>
+            <p class="font-bold text-gray-800 text-[11px]">${d.name}</p>
+            <p class="text-[10px] text-rosegold-700 font-semibold">${d.dayNames}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function filterServices(category) {
+      ['ALL', 'Facial', 'Laser', 'Anti-Aging', 'Injeksi'].forEach(cat => {
+        const btn = document.getElementById(`btn-cat-${cat}`);
+        if(btn) {
+          btn.className = cat === category 
+            ? "cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-rosegold-500 text-white shadow-sm transition flex items-center gap-1.5"
+            : "cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rosegold-50 text-rosegold-700 hover:bg-rosegold-100 transition flex items-center gap-1.5 border border-rosegold-200";
+        }
+      });
+      renderServicesUI(category);
+    }
+
+    function renderServicesUI(category) {
+      const filtered = category === 'ALL' ? SERVICES : SERVICES.filter(s => s.category === category);
+      document.getElementById('services-list').innerHTML = filtered.map(s => `
+        <div class="bg-rosegold-50/40 rounded-2xl p-4 border border-rosegold-200 hover:shadow-sm transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2 py-0.5 bg-rosegold-100 text-rosegold-700 text-[9px] font-bold rounded-full uppercase">${s.category}</span>
+              <i class="fa-solid ${s.icon} text-rosegold-500 text-sm"></i>
+            </div>
+            <h4 class="font-serif font-bold text-gray-900 text-xs mb-1">${s.name}</h4>
+            <p class="text-[11px] text-gray-500 leading-tight mb-3 line-clamp-2">${s.desc}</p>
+          </div>
+          <div class="pt-2 border-t border-rosegold-100 flex items-center justify-between">
+            <span class="text-xs font-extrabold text-rosegold-700">Rp ${s.price.toLocaleString('id-ID')}</span>
+            <button type="button" onclick="selectServiceFromCatalog('${s.id}')" class="px-2.5 py-1 gradient-rosegold text-white text-[10px] font-bold rounded-lg shadow hover:opacity-90 transition">
+              Pilih <i class="fa-solid fa-arrow-right ml-0.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectServiceFromCatalog(serviceId) {
+      document.getElementById('bk-service').value = serviceId;
+      updateBookingEstimate();
+      document.getElementById('form-booking').scrollIntoView({ behavior: 'smooth' });
+      showToast('Treatment dipilih ke formulir!', 'success');
+    }
+
+    function onBookingDateChange() {
+      const dateVal = document.getElementById('bk-date').value;
+      if(!dateVal) return;
+      const dayOfWeek = new Date(dateVal).getDay();
+      const availableDoc = DOCTORS.find(d => d.days.includes(dayOfWeek)) || DOCTORS[0];
+      document.getElementById('bk-doctor').value = availableDoc.id;
+    }
+
+    function triggerStaffLogin() {
+      if (isStaffLoggedIn) { navigateToRole('admin'); return; }
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error-msg').classList.add('hidden');
+      document.getElementById('pin-modal').classList.remove('hidden');
+      document.getElementById('pin-input').focus();
+    }
+    function closePinModal() { document.getElementById('pin-modal').classList.add('hidden'); }
+
+    function verifyPinSubmit(e) {
+      e.preventDefault();
+      if (document.getElementById('pin-input').value === '1234') {
+        isStaffLoggedIn = true;
+        closePinModal();
+        ['admin', 'doctor', 'cashier', 'inventory', 'analytics', 'btn-logout'].forEach(id => {
+          document.getElementById(`nav-${id}`)?.classList.remove('hidden');
+        });
+        showToast('Login Staff Berhasil!', 'success');
+        navigateToRole('admin');
+      } else {
+        document.getElementById('pin-error-msg').classList.remove('hidden');
+      }
+    }
+
+    function logoutStaff() {
+      isStaffLoggedIn = false;
+      ['admin', 'doctor', 'cashier', 'inventory', 'analytics', 'btn-logout'].forEach(id => {
+        document.getElementById(`nav-${id}`)?.classList.add('hidden');
+      });
+      showToast('Keluar dari mode staff.', 'info');
+      navigateToRole('client');
+    }
+
+    function navigateToRole(role) {
+      if (role !== 'client' && !isStaffLoggedIn) { triggerStaffLogin(); return; }
+      document.querySelectorAll('.role-view').forEach(el => el.classList.add('hidden'));
+
+      document.getElementById(`view-${role}`).classList.remove('hidden');
+      if (role === 'admin') switchAdminTab('queue');
+      if (role === 'doctor') { populateDoctorFilter(); switchDoctorTab('queue'); }
+      if (role === 'cashier') switchCashierTab('queue');
+      if (role === 'inventory') renderInventoryUI();
+      if (role === 'analytics') renderAnalyticsDashboard();
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.className = "p-4 rounded-2xl shadow-md border flex items-center justify-between transition-all duration-300 " + (type === 'success' ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50 border-blue-200');
+      document.getElementById('toast-msg').innerText = msg;
+      document.getElementById('toast-icon').className = type === 'success' ? "fa-solid fa-circle-check text-emerald-600 text-xl" : "fa-solid fa-circle-info text-blue-600 text-xl";
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4000);
+    }
+    function hideToast() { document.getElementById('toast').classList.add('hidden'); }
+
+    function populateDropdowns() {
+      const sOpt = SERVICES.map(s => `<option value="${s.id}">${s.name} - Rp ${s.price.toLocaleString('id-ID')}</option>`).join('');
+      const dOpt = DOCTORS.map(d => `<option value="${d.id}">${d.name} (${d.dayNames})</option>`).join('');
+      document.getElementById('bk-service').innerHTML = sOpt;
+      document.getElementById('walk-service').innerHTML = sOpt;
+      document.getElementById('bk-doctor').innerHTML = dOpt;
+      document.getElementById('walk-doctor').innerHTML = dOpt;
+      
+      const editS = document.getElementById('edit-service');
+      const editD = document.getElementById('edit-doctor');
+      if(editS) editS.innerHTML = sOpt;
+      if(editD) editD.innerHTML = dOpt;
+    }
+
+    function populateDoctorFilter() {
+      const filterElem = document.getElementById('doc-active-filter');
+      if(!filterElem) return;
+      const todayDayIndex = new Date().getDay();
+      const defaultTodayDoc = DOCTORS.find(d => d.days.includes(todayDayIndex)) || DOCTORS[0];
+      filterElem.innerHTML = `<option value="ALL">-- Semua Dokter / Pengganti --</option>` + DOCTORS.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+      filterElem.value = defaultTodayDoc.id;
+    }
+
+    function updateBookingEstimate() {
+      const s = SERVICES.find(x => x.id === document.getElementById('bk-service').value);
+      document.getElementById('bk-price-preview').innerText = s ? `Rp ${s.price.toLocaleString('id-ID')}` : 'Rp 0';
+    }
+
+    function updateRoleBadges() {
+      const activeDocFilter = document.getElementById('doc-active-filter') ? document.getElementById('doc-active-filter').value : 'ALL';
+      let docQueueApps = appointments.filter(a => a.status === 'Menunggu Dokter' || a.status === 'Dalam Pemeriksaan');
+      if (activeDocFilter !== 'ALL') docQueueApps = docQueueApps.filter(a => a.doctorId === activeDocFilter);
+
+      document.getElementById('badge-admin').innerText = appointments.length;
+      document.getElementById('badge-doctor').innerText = docQueueApps.length;
+      document.getElementById('badge-cashier').innerText = appointments.filter(a => a.status === 'Menunggu Pembayaran').length;
+
+      document.getElementById('adm-stat-total').innerText = appointments.length;
+      document.getElementById('adm-stat-waiting').innerText = appointments.filter(a => a.status === 'Menunggu Dokter').length;
+      document.getElementById('adm-stat-consult').innerText = appointments.filter(a => a.status === 'Dalam Pemeriksaan').length;
+      document.getElementById('adm-stat-done').innerText = appointments.filter(a => a.status === 'Selesai').length;
+    }
+
+    function submitPatientBooking(e) {
+      e.preventDefault();
+      const newApp = {
+        id: 'ORD-' + Math.floor(100 + Math.random() * 900),
+        name: document.getElementById('bk-name').value,
+        phone: document.getElementById('bk-phone').value,
+        serviceId: document.getElementById('bk-service').value,
+        doctorId: document.getElementById('bk-doctor').value,
+        date: document.getElementById('bk-date').value,
+        time: document.getElementById('bk-time').value,
+        isMember: 'Member',
+        type: 'Online Booking',
+        status: 'Menunggu Dokter',
+        emr: null
+      };
+      appointments.push(newApp);
+      saveToLocalStorage();
+      updateRoleBadges();
+      renderBookingTicket(newApp);
+      showToast('Reservasi dikirim!', 'success');
+      document.getElementById('form-booking').reset();
+      document.getElementById('bk-date').value = new Date().toISOString().split('T')[0];
+    }
+
+    function renderBookingTicket(app) {
+      const s = SERVICES.find(x => x.id === app.serviceId);
+      const d = DOCTORS.find(x => x.id === app.doctorId);
+      document.getElementById('ticket-content-body').innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div class="flex justify-between pb-2 border-b"><span class="text-gray-400">Kode Booking</span><span class="font-extrabold text-rosegold-700">${app.id}</span></div>
+          <div class="flex justify-between pb-2 border-b"><span class="text-gray-400">Nama Pasien</span><span class="font-bold text-gray-800">${app.name}</span></div>
+          <div class="flex justify-between pb-2 border-b"><span class="text-gray-400">Layanan</span><span class="font-bold text-gray-800">${s ? s.name : '-'}</span></div>
+          <div class="flex justify-between pb-2 border-b"><span class="text-gray-400">Dokter</span><span class="font-semibold text-gray-800">${d ? d.name : '-'}</span></div>
+          <div class="flex justify-between"><span class="text-gray-400">Jadwal</span><span class="font-bold text-rosegold-700">${app.date} | ${app.time}</span></div>
+        </div>`;
+      document.getElementById('ticket-footer-actions').classList.remove('hidden');
+    }
+
+    function submitWalkin(e) {
+      e.preventDefault();
+      const newApp = {
+        id: 'ORD-' + Math.floor(100 + Math.random() * 900),
+        name: document.getElementById('walk-name').value,
+        phone: document.getElementById('walk-phone').value,
+        serviceId: document.getElementById('walk-service').value,
+        doctorId: document.getElementById('walk-doctor').value,
+        date: new Date().toISOString().split('T')[0],
+        time: 'Walk-in Direct',
+        isMember: document.querySelector('input[name="walk-member"]:checked').value,
+        type: 'Walk-in',
+        status: 'Menunggu Dokter',
+        emr: null
+      };
+      appointments.push(newApp);
+      saveToLocalStorage();
+      updateRoleBadges();
+      renderAdminTable();
+      showToast('Walk-in ditambahkan!', 'success');
+      document.getElementById('form-walkin').reset();
+    }
+
+    function switchAdminTab(tab) {
+      if (tab === 'queue') {
+        document.getElementById('admin-tab-queue').classList.remove('hidden');
+        document.getElementById('admin-tab-history').classList.add('hidden');
+        renderAdminTable();
+      } else {
+        document.getElementById('admin-tab-history').classList.remove('hidden');
+        document.getElementById('admin-tab-queue').classList.add('hidden');
+        renderAdminRegistrationHistory();
+      }
+    }
+
+    function renderAdminTable() {
+      const q = document.getElementById('adm-search').value.toLowerCase();
+      const filtered = appointments.filter(a => a.status !== 'Selesai' && (a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q)));
+      const tbody = document.getElementById('admin-table-body');
+      if (filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-gray-400">Tidak ada antrean aktif.</td></tr>`; return; }
+
+      tbody.innerHTML = filtered.map(a => {
+        const s = SERVICES.find(x => x.id === a.serviceId);
+        const d = DOCTORS.find(x => x.id === a.doctorId);
+        const badgeClass = a.isMember === 'VIP' ? 'bg-amber-100 text-amber-800' : (a.isMember === 'Member' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600');
+        return `
+          <tr class="hover:bg-rosegold-50/50">
+            <td class="p-2.5 font-bold text-rosegold-700">${a.id}</td>
+            <td class="p-2.5">
+              <p class="font-bold text-gray-800">${a.name}</p>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${badgeClass}">${a.isMember}</span>
+            </td>
+            <td class="p-2.5"><p class="font-medium text-gray-800">${s ? s.name : '-'}</p><p class="text-[10px] text-gray-500">${d ? d.name : '-'}</p></td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${a.status}</span></td>
+            <td class="p-2.5 text-center flex items-center justify-center gap-1.5">
+              <button onclick="openEditPatientModal('${a.id}')" class="w-7 h-7 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center transition" title="Ubah Data Pasien">
+                <i class="fa-solid fa-pen text-xs"></i>
+              </button>
+              <button onclick="openMemberCardModal('${a.id}')" class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold rounded-lg text-[10px]" title="Cetak Kartu Member">
+                <i class="fa-solid fa-id-card mr-1"></i> Kartu
+              </button>
+              <button onclick="deleteApp('${a.id}')" class="w-7 h-7 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg flex items-center justify-center transition" title="Hapus Data">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderAdminRegistrationHistory() {
+      const q = document.getElementById('admin-history-search') ? document.getElementById('admin-history-search').value.toLowerCase() : '';
+      const filtered = appointments.filter(a => a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q));
+      const tbody = document.getElementById('admin-history-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = filtered.map(a => `
+        <tr class="hover:bg-rosegold-50/50">
+          <td class="p-2.5 font-bold text-rosegold-700">${a.id}</td>
+          <td class="p-2.5 font-bold text-gray-800">${a.name}</td>
+          <td class="p-2.5 text-gray-600">${a.phone}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${a.isMember === 'VIP' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${a.isMember}</span></td>
+          <td class="p-2.5 text-gray-600">${a.type}</td>
+          <td class="p-2.5 font-medium text-gray-700">${DOCTORS.find(x => x.id === a.doctorId)?.name || '-'}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'Selesai' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${a.status}</span></td>
+          <td class="p-2.5 text-center">
+            <button onclick="deleteApp('${a.id}')" class="w-7 h-7 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg inline-flex items-center justify-center"><i class="fa-solid fa-trash-can text-xs"></i></button>
+          </td>
+        </tr>`).join('');
+    }
+
+    // FUNGSI EDIT DATA PASIEN (LOGO PENSIL KECIL)
+    function openEditPatientModal(id) {
+      const app = appointments.find(a => a.id === id);
+      if(!app) return;
+      document.getElementById('edit-app-id').value = app.id;
+      document.getElementById('edit-name').value = app.name;
+      document.getElementById('edit-phone').value = app.phone;
+      document.getElementById('edit-member').value = app.isMember;
+      document.getElementById('edit-service').value = app.serviceId;
+      document.getElementById('edit-doctor').value = app.doctorId;
+      document.getElementById('modal-edit-patient').classList.remove('hidden');
+    }
+
+    function closeEditPatientModal() {
+      document.getElementById('modal-edit-patient').classList.add('hidden');
+    }
+
+    function submitEditPatient(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-app-id').value;
+      const app = appointments.find(a => a.id === id);
+      if(app) {
+        app.name = document.getElementById('edit-name').value;
+        app.phone = document.getElementById('edit-phone').value;
+        app.isMember = document.getElementById('edit-member').value;
+        app.serviceId = document.getElementById('edit-service').value;
+        app.doctorId = document.getElementById('edit-doctor').value;
+        saveToLocalStorage();
+        updateRoleBadges();
+        renderAdminTable();
+        renderDoctorQueue();
+        closeEditPatientModal();
+        showToast('Data pasien berhasil diperbarui!', 'success');
+      }
+    }
+
+    function openMemberCardModal(id) {
+      const app = appointments.find(a => a.id === id);
+      if (!app) return;
+
+      const regularTemplate = document.getElementById('card-regular-template');
+      const vipTemplate = document.getElementById('card-vip-template');
+      const isVip = app.isMember === 'VIP';
+
+      if (isVip) {
+        regularTemplate.classList.add('hidden');
+        vipTemplate.classList.remove('hidden');
+        document.getElementById('vip-card-patient-name').innerText = app.name.toUpperCase();
+        document.getElementById('vip-card-patient-phone').innerText = app.phone;
+        document.getElementById('vip-card-patient-id').innerText = `#VIP-` + app.id.replace('ORD-', '');
+        document.getElementById('card-modal-title').innerText = 'Kartu Anggota VIP Eksklusif';
+      } else {
+        vipTemplate.classList.add('hidden');
+        regularTemplate.classList.remove('hidden');
+        document.getElementById('reg-card-patient-name').innerText = app.name.toUpperCase();
+        document.getElementById('reg-card-patient-phone').innerText = app.phone;
+        document.getElementById('reg-card-patient-id').innerText = `#MEM-` + app.id.replace('ORD-', '');
+        document.getElementById('card-modal-title').innerText = 'Kartu Anggota Member Regular';
+      }
+
+      document.getElementById('modal-member-card').classList.remove('hidden');
+    }
+    function closeMemberCardModal() { document.getElementById('modal-member-card').classList.add('hidden'); }
+
+    function deleteApp(id) {
+      if (confirm('Yakin hapus data riwayat ini?')) {
+        appointments = appointments.filter(a => a.id !== id);
+        saveToLocalStorage();
+        updateRoleBadges();
+        renderAdminTable();
+        renderAdminRegistrationHistory();
+        renderDoctorEmrHistory();
+        renderPaymentHistory();
+        showToast('Data dihapus', 'info');
+      }
+    }
+
+    function switchDoctorTab(tab) {
+      if (tab === 'queue') {
+        document.getElementById('doc-tab-queue').classList.remove('hidden');
+        document.getElementById('doc-tab-history').classList.add('hidden');
+        renderDoctorQueue();
+      } else {
+        document.getElementById('doc-tab-history').classList.remove('hidden');
+        document.getElementById('doc-tab-queue').classList.add('hidden');
+        renderDoctorEmrHistory();
+      }
+    }
+
+    function onDoctorFilterChange() {
+      updateRoleBadges();
+      renderDoctorQueue();
+      renderDoctorEmrHistory();
+    }
+
+    function renderDoctorQueue() {
+      const activeFilter = document.getElementById('doc-active-filter').value;
+      let list = appointments.filter(a => a.status === 'Menunggu Dokter' || a.status === 'Dalam Pemeriksaan');
+      if (activeFilter !== 'ALL') list = list.filter(a => a.doctorId === activeFilter);
+      document.getElementById('doc-waiting-badge').innerText = list.length;
+      document.getElementById('doc-patient-queue').innerHTML = list.map(a => `
+        <div class="p-3 rounded-xl border ${currentSelectedEmrId === a.id ? 'border-rosegold-500 bg-rosegold-50' : 'border-rosegold-200 bg-white'} flex items-center justify-between">
+          <div onclick="selectEmrPatient('${a.id}')" class="cursor-pointer flex-1">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-xs font-bold text-rosegold-700">${a.id}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-purple-100 text-purple-700">${a.status}</span>
+            </div>
+            <p class="font-bold text-xs text-gray-800">${a.name} <span class="font-normal text-[10px] px-1.5 py-0.2 rounded bg-rosegold-100 text-rosegold-700 ml-1">${a.isMember}</span></p>
+            <p class="text-[11px] text-gray-500 mt-0.5"><i class="fa-solid fa-phone text-[9px] mr-1 text-rosegold-500"></i>${a.phone}</p>
+          </div>
+          <button onclick="openEditPatientModal('${a.id}')" class="w-7 h-7 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center transition ml-2" title="Ubah Data Pasien">
+            <i class="fa-solid fa-pen text-xs"></i>
+          </button>
+        </div>`).join('');
+    }
+
+    function previewEmrImage(event, targetImgId) {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const img = document.getElementById(targetImgId);
+          img.src = e.target.result;
+          img.classList.remove('hidden');
+        }
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function selectEmrPatient(id) {
+      currentSelectedEmrId = id;
+      const app = appointments.find(a => a.id === id);
+      app.status = 'Dalam Pemeriksaan';
+      saveToLocalStorage();
+      updateRoleBadges();
+      renderDoctorQueue();
+      document.getElementById('doc-empty-state').classList.add('hidden');
+      document.getElementById('doc-emr-container').classList.remove('hidden');
+      document.getElementById('emr-patient-code').innerText = `#${app.id}`;
+      document.getElementById('emr-patient-name').innerText = app.name;
+      
+      const s = SERVICES.find(x => x.id === app.serviceId);
+      
+      // DIPASTIKAN MUNCUL: No HP dan Layanan Awal terisi otomatis di sini
+      document.getElementById('emr-patient-sub').innerHTML = `<i class="fa-solid fa-phone mr-1 text-rosegold-500"></i>No HP: ${app.phone} &nbsp;|&nbsp; <i class="fa-solid fa-spa mr-1 text-rosegold-500"></i>Layanan Awal: ${s ? s.name : '-'}`;
+
+      emrTempRows = [
+        { type: 'treatment', id: s.id, name: s.name, price: s.price, qty: 1 },
+        { type: 'skincare', id: PRODUCTS[0].id, name: PRODUCTS[0].name, price: PRODUCTS[0].price, qty: 1 }
+      ];
+      renderEmrRows();
+    }
+
+    function addEmrRow(type) {
+      const item = type === 'treatment' ? SERVICES[0] : PRODUCTS[0];
+      emrTempRows.push({ type, id: item.id, name: item.name, price: item.price, qty: 1 });
+      renderEmrRows();
+    }
+    function removeEmrRow(i) { emrTempRows.splice(i, 1); renderEmrRows(); }
+
+    function renderEmrRows() {
+      document.getElementById('emr-items-list').innerHTML = emrTempRows.map((item, idx) => {
+        const isTreat = item.type === 'treatment';
+        const options = isTreat 
+          ? SERVICES.map(s => `<option value="${s.id}" ${s.id === item.id ? 'selected' : ''}>${s.name} (Rp ${s.price.toLocaleString('id-ID')})</option>`).join('')
+          : PRODUCTS.map(p => `<option value="${p.id}" ${p.id === item.id ? 'selected' : ''}>${p.name} (Rp ${p.price.toLocaleString('id-ID')})</option>`).join('');
+        return `
+          <div class="flex items-center space-x-2 bg-white p-2 rounded-xl border border-rosegold-200 text-xs">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isTreat ? 'bg-rosegold-100 text-rosegold-700' : 'bg-tealaccent/10 text-tealaccent'}">${isTreat ? 'Tindakan' : 'Skincare'}</span>
+            <select onchange="updateEmrRowItem(${idx}, this.value)" class="flex-1 p-1.5 rounded border border-rosegold-200 text-xs">${options}</select>
+            <input type="number" min="1" value="${item.qty}" onchange="emrTempRows[${idx}].qty = parseInt(this.value)||1" class="w-12 p-1 text-center border rounded">
+            <button type="button" onclick="removeEmrRow(${idx})" class="text-red-400 hover:text-red-600"><i class="fa-solid fa-circle-xmark"></i></button>
+          </div>`;
+      }).join('');
+    }
+
+    function updateEmrRowItem(idx, valId) {
+      const row = emrTempRows[idx];
+      const found = row.type === 'treatment' ? SERVICES.find(s => s.id === valId) : PRODUCTS.find(p => p.id === valId);
+      if (found) { row.id = found.id; row.name = found.name; row.price = found.price; }
+    }
+
+    function submitEmr(e) {
+      e.preventDefault();
+      const app = appointments.find(a => a.id === currentSelectedEmrId);
+      const activeDocId = document.getElementById('doc-active-filter').value;
+      if (activeDocId !== 'ALL') {
+        app.doctorId = activeDocId;
+      }
+
+      app.emr = {
+        skinType: document.getElementById('emr-skin').value,
+        complaint: document.getElementById('emr-complaint').value,
+        notes: document.getElementById('emr-notes').value,
+        beforeImg: document.getElementById('preview-before').src || null,
+        afterImg: document.getElementById('preview-after').src || null,
+        items: [...emrTempRows]
+      };
+      app.status = 'Menunggu Pembayaran';
+      saveToLocalStorage();
+      updateRoleBadges();
+      showToast('EMR disimpan & dikirim ke kasir!', 'success');
+      currentSelectedEmrId = null;
+      document.getElementById('form-emr').reset();
+      document.getElementById('doc-emr-container').classList.add('hidden');
+      document.getElementById('doc-empty-state').classList.remove('hidden');
+      renderDoctorQueue();
+    }
+
+    function renderDoctorEmrHistory() {
+      const activeFilter = document.getElementById('doc-active-filter').value;
+      let finishedList = appointments.filter(a => a.emr !== null);
+      if (activeFilter !== 'ALL') finishedList = finishedList.filter(a => a.doctorId === activeFilter);
+
+      document.getElementById('doc-history-tbody').innerHTML = finishedList.map(a => `
+        <tr class="hover:bg-rosegold-50/50">
+          <td class="p-2.5 font-bold text-rosegold-700">${a.id}</td>
+          <td class="p-2.5 font-bold text-gray-800">${a.name}</td>
+          <td class="p-2.5">
+            <div class="flex gap-1">
+              ${a.emr.beforeImg ? `<img src="${a.emr.beforeImg}" class="w-8 h-8 rounded object-cover border" title="Before">` : ''}
+              ${a.emr.afterImg ? `<img src="${a.emr.afterImg}" class="w-8 h-8 rounded object-cover border" title="After">` : ''}
+            </div>
+          </td>
+          <td class="p-2.5"><p class="font-semibold">${a.emr.skinType}</p><p class="text-[10px] text-gray-500">${a.emr.complaint}</p></td>
+          <td class="p-2.5 text-gray-600">${a.emr.notes}</td>
+          <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">${a.status}</span></td>
+          <td class="p-2.5 text-center"><button onclick="deleteApp('${a.id}')" class="w-7 h-7 bg-red-50 hover:bg-red-100 text-red-500 rounded-lg inline-flex items-center justify-center"><i class="fa-solid fa-trash-can text-xs"></i></button></td>
+        </tr>`).join('');
+    }
+
+    function switchCashierTab(tab) {
+      if (tab === 'queue') {
+        document.getElementById('cashier-tab-queue').classList.remove('hidden');
+        document.getElementById('cashier-tab-history').classList.add('hidden');
+        renderCashierQueue();
+      } else {
+        document.getElementById('cashier-tab-history').classList.remove('hidden');
+        document.getElementById('cashier-tab-queue').classList.add('hidden');
+        renderPaymentHistory();
+      }
+    }
+
+    function renderCashierQueue() {
+      const list = appointments.filter(a => a.status === 'Menunggu Pembayaran');
+      document.getElementById('cashier-waiting-badge').innerText = list.length;
+      document.getElementById('cashier-patient-queue').innerHTML = list.map(a => `
+        <div onclick="selectCashierPatient('${a.id}')" class="p-3 rounded-xl border cursor-pointer ${currentSelectedCashierId === a.id ? 'border-emerald-500 bg-emerald-50' : 'border-rosegold-200 bg-white'}">
+          <div class="flex justify-between items-center mb-1"><span class="text-xs font-bold text-rosegold-700">${a.id}</span><span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">Bayar</span></div>
+          <p class="font-bold text-xs text-gray-800">${a.name} (${a.isMember})</p>
+        </div>`).join('');
+    }
+
+    function selectCashierPatient(id) {
+      currentSelectedCashierId = id;
+      const app = appointments.find(a => a.id === id);
+      renderCashierQueue();
+
+      const doc = DOCTORS.find(d => d.id === app.doctorId);
+      document.getElementById('cash-doctor-name').innerHTML = `<i class="fa-solid fa-user-doctor mr-1"></i> Dokter Penanggung Jawab: <span class="text-gray-900 font-bold">${doc ? doc.name : 'Belum ditentukan'}</span>`;
+
+      document.getElementById('cashier-empty-state').classList.add('hidden');
+      document.getElementById('cashier-checkout-container').classList.remove('hidden');
+      document.getElementById('cash-bill-code').innerText = `#${app.id}`;
+      document.getElementById('cash-patient-name').innerText = `${app.name} (${app.isMember})`;
+
+      const discSelect = document.getElementById('cash-disc-select');
+      if (app.isMember === 'VIP') {
+        discSelect.value = '15';
+      } else if (app.isMember === 'Member') {
+        discSelect.value = '5';
+      } else {
+        discSelect.value = '0';
+      }
+
+      document.getElementById('cash-vip-check').checked = false;
+
+      document.getElementById('cash-items-body').innerHTML = app.emr.items.map(i => `
+        <tr><td class="p-2 font-semibold">${i.name}</td><td class="p-2 text-center">${i.qty}</td><td class="p-2 text-right">Rp ${i.price.toLocaleString('id-ID')}</td><td class="p-2 text-right font-bold">Rp ${(i.price * i.qty).toLocaleString('id-ID')}</td></tr>`).join('');
+      calcCashierTotals();
+    }
+
+    function calcCashierTotals() {
+      const app = appointments.find(a => a.id === currentSelectedCashierId);
+      if (!app) return;
+      const subtotal = app.emr.items.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
+      const consultFee = 50000;
+      
+      const isVipChecked = document.getElementById('cash-vip-check').checked;
+      const vipFee = isVipChecked ? 150000 : 0;
+
+      const discPct = parseInt(document.getElementById('cash-disc-select').value) || 0;
+      const discAmount = (subtotal + consultFee + vipFee) * (discPct / 100);
+      calculatedGrandTotal = (subtotal + consultFee + vipFee) - discAmount;
+
+      document.getElementById('cash-subtotal').innerText = `Rp ${subtotal.toLocaleString('id-ID')}`;
+      document.getElementById('cash-grand-total').innerText = `Rp ${calculatedGrandTotal.toLocaleString('id-ID')}`;
+      document.getElementById('cash-disc-amount').innerText = `- Rp ${discAmount.toLocaleString('id-ID')}`;
+      
+      const paidInput = parseFloat(document.getElementById('pay-amount').value) || 0;
+      calculatedChange = paidInput - calculatedGrandTotal;
+      document.getElementById('pay-change-text').innerText = calculatedChange >= 0 ? `Rp ${calculatedChange.toLocaleString('id-ID')}` : `Kurang Rp ${Math.abs(calculatedChange).toLocaleString('id-ID')}`;
+    }
+
+    function processPayment(e) {
+      e.preventDefault();
+      const app = appointments.find(a => a.id === currentSelectedCashierId);
+      if (!app) return;
+
+      const paidAmount = parseFloat(document.getElementById('pay-amount').value) || 0;
+      if (paidAmount < calculatedGrandTotal) { showToast('Uang diterima masih kurang!', 'error'); return; }
+
+      app.emr.items.forEach(item => {
+        if (item.type === 'skincare') {
+          const prod = PRODUCTS.find(p => p.id === item.id);
+          if (prod) {
+            prod.stock = Math.max(0, prod.stock - item.qty);
+          }
+        }
+      });
+
+      const isVipChecked = document.getElementById('cash-vip-check').checked;
+
+      app.paymentInfo = {
+        date: new Date().toLocaleString('id-ID'),
+        subtotal: document.getElementById('cash-subtotal').innerText,
+        vipFee: isVipChecked ? 'Rp 150.000' : 'Rp 0',
+        rawVipFee: isVipChecked ? 150000 : 0,
+        discount: document.getElementById('cash-disc-amount').innerText,
+        total: `Rp ${calculatedGrandTotal.toLocaleString('id-ID')}`,
+        rawTotal: calculatedGrandTotal,
+        method: document.getElementById('pay-method').value,
+        paid: `Rp ${paidAmount.toLocaleString('id-ID')}`,
+        change: `Rp ${calculatedChange.toLocaleString('id-ID')}`
+      };
+
+      app.status = 'Selesai';
+      saveToLocalStorage();
+      updateRoleBadges();
+      showToast(`Pembayaran Lunas & Stok Terpotong!`, 'success');
+      showReceiptModalFor(app);
+      currentSelectedCashierId = null;
+      document.getElementById('form-cash-pay').reset();
+      document.getElementById('cashier-checkout-container').classList.add('hidden');
+      document.getElementById('cashier-empty-state').classList.remove('hidden');
+      renderCashierQueue();
+    }
+
+    function showReceiptModalFor(app) {
+      document.getElementById('rcpt-id').innerText = app.id;
+      document.getElementById('rcpt-date').innerText = app.paymentInfo ? app.paymentInfo.date : new Date().toLocaleString('id-ID');
+      document.getElementById('rcpt-patient').innerText = `${app.name} (${app.isMember})`;
+      document.getElementById('rcpt-doctor').innerText = DOCTORS.find(d => d.id === app.doctorId)?.name || '-';
+      document.getElementById('rcpt-items').innerHTML = app.emr.items.map(i => `<tr><td class="py-1">${i.name}</td><td class="text-center py-1">${i.qty}</td><td class="text-right py-1">Rp ${(i.price * i.qty).toLocaleString('id-ID')}</td></tr>`).join('');
+      
+      if(app.paymentInfo) {
+        document.getElementById('rcpt-subtotal').innerText = app.paymentInfo.subtotal;
+        document.getElementById('rcpt-privat').innerText = app.paymentInfo.vipFee || 'Rp 0';
+        document.getElementById('rcpt-discount').innerText = app.paymentInfo.discount;
+        document.getElementById('rcpt-total').innerText = app.paymentInfo.total;
+        document.getElementById('rcpt-method').innerText = app.paymentInfo.method;
+        document.getElementById('rcpt-paid').innerText = app.paymentInfo.paid;
+        document.getElementById('rcpt-change').innerText = app.paymentInfo.change;
+      }
+      document.getElementById('modal-receipt').classList.remove('hidden');
+    }
+
+    function renderPaymentHistory() {
+      const query = document.getElementById('history-search') ? document.getElementById('history-search').value.toLowerCase() : '';
+      const finishedList = appointments.filter(a => a.status === 'Selesai' && (a.name.toLowerCase().includes(query) || a.id.toLowerCase().includes(query)));
+      document.getElementById('payment-history-tbody').innerHTML = finishedList.map(a => `
+        <tr class="hover:bg-rosegold-50/50">
+          <td class="p-2.5 font-bold text-rosegold-700">${a.id}</td>
+          <td class="p-2.5 font-bold text-gray-800">${a.name}</td>
+          <td class="p-2.5 text-gray-600 truncate">${a.emr ? a.emr.items.map(i => i.name).join(', ') : '-'}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 bg-gray-100 rounded text-[10px] font-semibold">${a.paymentInfo?.method || 'Tunai'}</span></td>
+          <td class="p-2.5 text-right font-extrabold text-emerald-700">${a.paymentInfo?.total || 'Rp 0'}</td>
+          <td class="p-2.5 text-center"><button onclick='showReceiptModalFor(appointments.find(x=>x.id==="${a.id}"))' class="px-2 py-1 bg-rosegold-100 text-rosegold-700 font-bold rounded-lg text-[10px]">Nota</button></td>
+          <td class="p-2.5 text-center"><button onclick="deleteApp('${a.id}')" class="w-7 h-7 bg-red-50 text-red-500 rounded-lg inline-flex items-center justify-center"><i class="fa-solid fa-trash-can text-xs"></i></button></td>
+        </tr>`).join('');
+    }
+
+    function closeReceiptModal() { document.getElementById('modal-receipt').classList.add('hidden'); }
+
+    // ===================================================
+    // INVENTARIS & STOK
+    // ===================================================
+    function renderInventoryUI() {
+      document.getElementById('inv-stat-total').innerText = PRODUCTS.length;
+      document.getElementById('inv-stat-safe').innerText = PRODUCTS.filter(p => p.stock > 5).length;
+      document.getElementById('inv-stat-low').innerText = PRODUCTS.filter(p => p.stock <= 5).length;
+
+      document.getElementById('inventory-tbody').innerHTML = PRODUCTS.map(p => `
+        <tr class="hover:bg-teal-50/40">
+          <td class="p-2.5 font-bold text-teal-800">${p.id}</td>
+          <td class="p-2.5 font-bold text-gray-800">${p.name}</td>
+          <td class="p-2.5 font-semibold text-rosegold-700">Rp ${p.price.toLocaleString('id-ID')}</td>
+          <td class="p-2.5 font-extrabold text-sm ${p.stock <= 5 ? 'text-red-600' : 'text-gray-800'}">${p.stock} pcs</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.stock <= 5 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">${p.stock <= 5 ? 'Restock' : 'Tersedia'}</span></td>
+          <td class="p-2.5 text-center">
+            <button onclick="addStockPrompt('${p.id}')" class="px-2.5 py-1 bg-teal-100 hover:bg-teal-200 text-teal-900 font-bold rounded-lg text-[10px]">+ Tambah</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function addStockPrompt(prodId) {
+      const p = PRODUCTS.find(x => x.id === prodId);
+      const qty = parseInt(prompt(`Masukkan jumlah tambahan stok untuk ${p.name}:`, "10"));
+      if (qty && qty > 0) {
+        p.stock += qty;
+        saveToLocalStorage();
+        renderInventoryUI();
+        showToast(`Stok ${p.name} ditambah +${qty}`, 'success');
+      }
+    }
+
+    function openAddProductModal() {
+      const name = prompt("Nama Produk Skincare Baru:");
+      if(!name) return;
+      const price = parseInt(prompt("Harga Jual (Rp):", "120000"));
+      const stock = parseInt(prompt("Stok Awal:", "20"));
+
+      if(name && price && stock) {
+        PRODUCTS.push({ id: 'P' + (PRODUCTS.length + 1), name, price, stock });
+        saveToLocalStorage();
+        renderInventoryUI();
+        showToast("Produk berhasil ditambahkan!", "success");
+      }
+    }
+
+    // ===================================================
+    // DASHBOARD ANALYTICS DENGAN KETERANGAN METODE PEMBAYARAN
+    // ===================================================
+    function renderAnalyticsDashboard() {
+      const doneList = appointments.filter(a => a.status === 'Selesai' && a.paymentInfo);
+      const totalOmset = doneList.reduce((acc, curr) => acc + (curr.paymentInfo.rawTotal || 0), 0);
+      const totalMembers = appointments.filter(a => a.isMember === 'Member' || a.isMember === 'VIP').length;
+      const avgTx = doneList.length > 0 ? (totalOmset / doneList.length) : 0;
+
+      document.getElementById('ana-stat-omset').innerText = `Rp ${totalOmset.toLocaleString('id-ID')}`;
+      document.getElementById('ana-stat-trx').innerText = `${doneList.length} Transaksi`;
+      document.getElementById('ana-stat-members').innerText = `${totalMembers} Orang`;
+      document.getElementById('ana-stat-avg').innerText = `Rp ${Math.round(avgTx).toLocaleString('id-ID')}`;
+
+      let countCash = 0, countQris = 0, countDebit = 0, countTransfer = 0;
+      doneList.forEach(a => {
+        const m = a.paymentInfo.method || '';
+        if(m.includes('Tunai')) countCash++;
+        else if(m.includes('QRIS')) countQris++;
+        else if(m.includes('Debit')) countDebit++;
+        else if(m.includes('Transfer')) countTransfer++;
+        else countCash++;
+      });
+      if(doneList.length === 0) {
+        countCash = 5; countQris = 4; countDebit = 2; countTransfer = 3;
+      }
+
+      const ctxRev = document.getElementById('chartRevenue').getContext('2d');
+      if (chartRevenueInstance) chartRevenueInstance.destroy();
+      chartRevenueInstance = new Chart(ctxRev, {
+        type: 'line',
+        data: {
+          labels: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'],
+          datasets: [{
+            label: 'Omset Pendapatan (Rp)',
+            data: [450000, 780000, 1200000, 950000, 1600000, 2100000, totalOmset || 1850000],
+            borderColor: '#B76E79',
+            backgroundColor: 'rgba(183, 110, 121, 0.15)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const ctxPay = document.getElementById('chartPaymentMethod').getContext('2d');
+      if (chartPaymentInstance) chartPaymentInstance.destroy();
+      chartPaymentInstance = new Chart(ctxPay, {
+        type: 'doughnut',
+        data: {
+          labels: ['Tunai / Cash', 'QRIS / E-Wallet', 'Debit / Credit Card', 'Transfer Bank'],
+          datasets: [{
+            data: [countCash, countQris, countDebit, countTransfer],
+            backgroundColor: ['#B76E79', '#3E7B82', '#E8CECA', '#D4AF37']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 12, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
