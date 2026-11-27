@@ -1,3 +1,4 @@
+https://anggideviyanti.github.io/ais-beauty-clinic/
 # AIS Beauty Clinic - Management & Reservation System
 
 Sistem manajemen dan reservasi klinik kecantikan berbasis web yang dirancang untuk mengelola alur pendaftaran pasien, jadwal dokter, rekam medis (EMR), kasir POS, hingga analitik pendapatan secara terintegrasi.
